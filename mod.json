@@ -6,7 +6,7 @@
     "ios": "2.2091",
     "android": "2.2091"
   },
-  "version": "v1.1.0",
+  "version": "v1.1.1",
   "id": "zsa.percentage-toggle",
   "name": "Percentage Toggle",
   "developer": "ZSA",
@@ -20,6 +20,7 @@
     }
   },
   "dependencies": {
-    "geode.node-ids": ">=1.24.0"
+    "geode.node-ids": ">=1.24.0",
+    "ninxout.options_api": ">=1.1.4"
   }
 }

@@ -1,6 +1,5 @@
-#include <Geode/modify/EditLevelLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
-#include <Geode/modify/LevelInfoLayer.hpp>
+#include <ninxout.options_api/API.hpp>
 #include <Geode/Geode.hpp>
 #include <matjson.hpp>
 using namespace geode::prelude;
@@ -50,8 +49,24 @@ std::string getLevelKey(GJGameLevel* level){
 	return levelKey;
 }
 
-void addToggleToMenu(std::string menuName){
-	
+bool isToggledForLevel(GJGameLevel* level){
+	auto key = getLevelKey(level);
+	auto vec = Mod::get()->getSavedValue<std::vector<ToggleSaveData>>("toggle-save-data", {});
+	auto saveData = std::find_if(vec.begin(), vec.end(), [&](ToggleSaveData const& item) { return item.key == key; });
+	return saveData != vec.end() && saveData->toggled;
+}
+
+void flipToggleForLevel(GJGameLevel* level){
+	auto key = getLevelKey(level);
+	auto vec = Mod::get()->getSavedValue<std::vector<ToggleSaveData>>("toggle-save-data", {});
+	auto saveData = std::find_if(vec.begin(), vec.end(), [&](ToggleSaveData const& item) { return item.key == key; });
+	if (saveData != vec.end()) {
+		saveData->toggled = !saveData->toggled;
+	}
+	else {
+		vec.push_back(ToggleSaveData(key, true, level->m_timestamp));
+	}
+	Mod::get()->setSavedValue("toggle-save-data", vec);
 }
 
 class $modify (PlayLayer){
@@ -93,94 +108,12 @@ class $modify (PlayLayer){
 };
 
 
-class $modify (EditLevelLayer){
-	bool init(GJGameLevel* level){
-		if(!EditLevelLayer::init(level)) return false;
-		std::string levelKey = getLevelKey(level);
-		
-		auto vec = Mod::get()->getSavedValue<std::vector<ToggleSaveData>>("toggle-save-data", {});
-		auto saveData = std::find_if(vec.begin(), vec.end(), [this](ToggleSaveData const& item) { return item.key == getLevelKey(m_level);});
-		auto toggle_holder = CCMenu::create();
-		toggle_holder->setContentWidth(50);
-		toggle_holder->setLayout(RowLayout::create());
-
-        auto checkbox = CCMenuItemExt::createTogglerWithStandardSprites(
-          0.75,
-            [this, levelKey](auto){
-				auto vec = Mod::get()->getSavedValue<std::vector<ToggleSaveData>>("toggle-save-data", {});
-				auto saveData = std::find_if(vec.begin(), vec.end(), [this](ToggleSaveData const& item) { return item.key == getLevelKey(m_level); });
-					if (saveData != vec.end()) {
-						saveData->toggled = !saveData->toggled;
-					}
-					else {
-						vec.push_back(ToggleSaveData(
-							levelKey,
-							true,
-							m_level->m_timestamp
-						));
-					}
-				Mod::get()->setSavedValue("toggle-save-data", vec);
-			 });
-		checkbox->toggle(saveData == vec.end() ? false : saveData->toggled );
-		
-
-		auto label = CCLabelBMFont::create("2.1", "bigFont.fnt");
-		toggle_holder->addChild(checkbox);
-		toggle_holder->setScale(0.25);
-
-		toggle_holder->addChild(label);
-		toggle_holder->updateLayout();
-	    auto folderMenu = getChildByID("folder-menu");
-
-		folderMenu->addChildAtPosition(toggle_holder, Anchor::Center, CCPoint(50, 0));
-        folderMenu->updateLayout();
-		return true;
-	}
-};
-
-class $modify (LevelInfoLayer){
-	bool init(GJGameLevel* level, bool p1){
-		if(!LevelInfoLayer::init(level, p1)) return false;
-		std::string levelKey = getLevelKey(level);
-
-		auto vec = Mod::get()->getSavedValue<std::vector<ToggleSaveData>>("toggle-save-data", {});
-		auto saveData = std::find_if(vec.begin(), vec.end(), [this](ToggleSaveData const& item) { return item.key == getLevelKey(m_level);});
-		auto toggle_holder = CCMenu::create();
-		toggle_holder->setContentWidth(50);
-		toggle_holder->setLayout(RowLayout::create());
-
-        auto checkbox = CCMenuItemExt::createTogglerWithStandardSprites(
-          0.75,
-            [this, levelKey](auto){
-				auto vec = Mod::get()->getSavedValue<std::vector<ToggleSaveData>>("toggle-save-data", {});
-				auto saveData = std::find_if(vec.begin(), vec.end(), [this](ToggleSaveData const& item) { return item.key == getLevelKey(m_level); });
-					if (saveData != vec.end()) {
-						saveData->toggled = !saveData->toggled;
-					}
-					else {
-						vec.push_back(ToggleSaveData(
-							levelKey,
-							true,
-							m_level->m_timestamp
-						));
-					}
-				Mod::get()->setSavedValue("toggle-save-data", vec);
-			 });
-		checkbox->toggle(saveData == vec.end() ? false : saveData->toggled );
-		
-
-		auto label = CCLabelBMFont::create("2.1", "bigFont.fnt");
-		toggle_holder->addChild(checkbox);
-		toggle_holder->setScale(0.25);
-
-		toggle_holder->addChild(label);
-		toggle_holder->updateLayout();
-	    auto leftSideMenu = getChildByID("left-side-menu");
-
-		leftSideMenu->addChildAtPosition(toggle_holder, Anchor::Center, CCPoint(50, 0));
-        leftSideMenu->updateLayout();
-    
-		
-		return true;
-	}
-};
+$on_mod(Loaded){
+	OptionsAPI::addPreLevelSetting<bool>(
+		"Use 2.1 Percentage",
+		"use-2.1-percentage",
+		[](GJGameLevel* level){ flipToggleForLevel(level); },
+		[](GJGameLevel* level){ return isToggledForLevel(level); },
+		"Calculate percentage like 2.1 did for this level. Has no effect on platformer levels, or if the game-wide override is enabled in the mod settings."
+	);
+}
