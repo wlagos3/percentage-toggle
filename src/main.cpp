@@ -59,8 +59,8 @@ class $modify (PlayLayer){
 		int current_timestamp;
 	};
 
-	bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects){
-		if(!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+	bool init(GJGameLevel* level, bool dontCreateObjects){
+		if(!PlayLayer::init(level, dontCreateObjects)) return false;
 		std::string levelKey = getLevelKey(level);
 		auto vec = Mod::get()->getSavedValue<std::vector<ToggleSaveData>>("toggle-save-data", {});
 		auto saveData = std::find_if(vec.begin(), vec.end(), [this](ToggleSaveData const& item) { return item.key == getLevelKey(m_level); });
